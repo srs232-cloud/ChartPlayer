@@ -263,7 +263,11 @@ namespace ChartPlayer
         public override void Stop()
         {
             NoteDetector.Stop();
-            noteDetectThread.Join();
+            // Use timeout to prevent hanging if thread doesn't stop
+            if (!noteDetectThread.Join(TimeSpan.FromSeconds(2)))
+            {
+                // Thread didn't stop in time - it will be abandoned
+            }
         }
 
         public override void ResetScore(float scoreStartSecs)

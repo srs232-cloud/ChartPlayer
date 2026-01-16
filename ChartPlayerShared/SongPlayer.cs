@@ -46,6 +46,7 @@ namespace ChartPlayer
         long totalSamples;
         long currentPlaybackSample = 0;
         Thread decodeThread = null;
+        volatile bool stopDecode = false;
         float[][] sampleData = new float[2][];
         RubberBandStretcherStereo stretcher = null;
         float[][] stretchBuf = new float[2][];
@@ -232,6 +233,10 @@ namespace ChartPlayer
 
             totalSamples = (long)Math.Ceiling(PlaybackSampleRate * SongLengthSeconds);
 
+            // Stop any existing decode thread before starting a new one
+            StopDecode();
+            stopDecode = false;
+
             sampleData[0] = new float[totalSamples];
             sampleData[1] = new float[totalSamples];
 
@@ -352,6 +357,19 @@ namespace ChartPlayer
             CurrentSecond = ((float)currentPlaybackSample / (float)totalSamples) * SongLengthSeconds;
         }
 
+        public void StopDecode()
+        {
+            stopDecode = true;
+
+            if (decodeThread != null && decodeThread.IsAlive)
+            {
+                if (!decodeThread.Join(TimeSpan.FromSeconds(2)))
+                {
+                    // Thread didn't stop in time - it will be abandoned
+                }
+            }
+        }
+
         void RunDecode()
         {
             long currentOutputOffset = 0;
@@ -364,7 +382,7 @@ namespace ChartPlayer
             float binLoud = 0;
             int samplesPerBin = (int)Math.Ceiling(totalSamples / (float)Loudness.Length);
 
-            while (framesLeft > 0)
+            while (framesLeft > 0 && !stopDecode)
             {
                 int samplesRequested = (int)Math.Min(framesLeft * 2, tempBuffer.Length);
                 int framesRequested = samplesRequested / 2;

@@ -202,7 +202,11 @@ namespace ChartPlayer
                 GameHost.Exit();
 
                 if (gameThread != null)
-                    gameThread.Join();
+                    // Use timeout to prevent hanging if thread doesn't stop
+                    if (!gameThread.Join(TimeSpan.FromSeconds(3)))
+                    {
+                        // Thread didn't stop in time - it will be abandoned
+                    }
             }
         }
 

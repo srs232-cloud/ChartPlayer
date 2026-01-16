@@ -23,7 +23,7 @@ namespace ChartPlayer
         int msPerPass = 50;
 
         Stopwatch stopwatch = new Stopwatch();
-        bool stop = false;
+        volatile bool stop = false;
         float validPitchRatio = MathF.Pow(2, 0.5f / 12.0f); // half a semitone
         int[] topX = new int[6];
         int numPeaks;
